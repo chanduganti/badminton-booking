@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SRKR Engineering College — Badminton Court Booking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <canvas id="shuttle-canvas" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#" class="brand" id="brand-home">
+        <span class="crest" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="34" height="34" fill="none">
+            <rect x="1.5" y="1.5" width="37" height="37" rx="9" fill="#b91c1c" stroke="#991b1b" stroke-width="1.5"/>
+            <path d="M27 10L16 23L12.5 19.5L27 10Z" fill="#ffffff"/>
+            <path d="M27 10L20.5 24.5L16 23L27 10Z" fill="#fecaca"/>
+            <circle cx="13" cy="25.5" r="3.4" fill="#ffffff"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>SRKR Engineering College</strong>
+          <small>Indoor Badminton Court Booking</small>
+        </span>
+      </a>
+
+      <div class="topbar-actions">
+        <span class="user-pill" id="identity-chip" hidden>
+          <span class="status-dot"></span>
+          <span id="identity"></span>
+        </span>
+        <button type="button" class="btn btn-outline btn-sm" id="check-booking-btn">My Booking</button>
+        <button type="button" class="btn btn-outline btn-sm" id="admin-open-btn">Admin</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="logout" hidden>Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast-container" aria-live="polite"></div>
+
+  <main class="container">
+    <!-- Clean College Title Strip -->
+    <section class="hero-strip">
+      <div>
+        <span class="kicker">SRKR SPORTS COMPLEX • COURTS 1 &amp; 2</span>
+        <h1>Badminton Court Slot Reservation</h1>
+        <p class="subtitle">Select Court 1 or Court 2 (1 hour, 5:00 PM – 8:00 PM), verify your Register Number via mobile OTP, and complete payment. Limit: 1 slot per student per day.</p>
+      </div>
+      <div class="stepper" aria-label="Booking progress">
+        <div class="step active" id="step-ind-1"><span>1</span> Select Court</div>
+        <div class="step" id="step-ind-2"><span>2</span> Register &amp; OTP</div>
+        <div class="step" id="step-ind-3"><span>3</span> Payment</div>
+      </div>
+    </section>
+
+    <div id="message" class="alert" role="status" hidden></div>
+
+    <!-- STEP 1: COURT SELECTION (FIRST) -->
+    <section id="step-court" class="card">
+      <div class="card-head">
+        <div>
+          <h2>1. Select Court &amp; 1-Hour Slot</h2>
+          <p class="muted">Evening Hours: 5:00 PM – 8:00 PM • Courts 1 &amp; 2 Only</p>
+        </div>
+        <div class="date-controls">
+          <div class="date-pills" id="date-pills"></div>
+          <input type="date" id="day" aria-label="Select booking date">
+        </div>
+      </div>
+
+      <div id="daily-limit-alert" class="limit-notice" hidden>
+        <div>
+          <strong>Daily Limit Reached (1 Slot / Day)</strong>
+          <p id="daily-limit-text"></p>
+        </div>
+        <div class="limit-btns">
+          <button type="button" class="btn btn-outline btn-sm" id="limit-view-pass">View Pass</button>
+          <button type="button" class="btn btn-danger btn-sm" id="limit-cancel-btn">Cancel Slot</button>
+        </div>
+      </div>
+
+      <div id="courts-grid" class="courts-grid"></div>
+    </section>
+
+    <!-- STEP 2: REGISTER NUMBER & LINKED MOBILE OTP -->
+    <section id="step-otp" class="card" hidden>
+      <div class="card-head">
+        <div>
+          <h2>2. Student Register Number &amp; Mobile OTP</h2>
+          <p class="muted">Enter your SRKR register number to receive a one-time password on your linked mobile.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="back-to-courts">Change Court</button>
+      </div>
+
+      <div class="selected-banner" id="selected-slot-banner"></div>
+
+      <div class="otp-layout">
+        <form id="otp-send-form" class="clean-form">
+          <div class="field">
+            <label for="reg-number">Student Register Number</label>
+            <input id="reg-number" name="id" placeholder="e.g. 24B95A7200" maxlength="20" required>
+          </div>
+          <button type="submit" class="btn btn-primary" id="send-otp-btn">Send OTP to Linked Mobile</button>
+        </form>
+
+        <!-- Quick Registration if Register Number isn't linked yet -->
+        <form id="quick-register-form" class="clean-form register-box" hidden>
+          <div class="sub-head">
+            <strong>Link Mobile Number for New Register Number</strong>
+            <small>One-time student setup for OTP delivery</small>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="new-reg-name">Student Full Name</label>
+              <input id="new-reg-name" name="name" placeholder="Full Name" required>
+            </div>
+            <div class="field">
+              <label for="new-reg-phone">Linked 10-Digit Mobile Number</label>
+              <input id="new-reg-phone" name="phone" type="tel" maxlength="10" placeholder="e.g. 9876543210" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Link Mobile &amp; Send OTP</button>
+        </form>
+
+        <!-- OTP Verification Box -->
+        <form id="otp-verify-form" class="clean-form otp-verify-box" hidden>
+          <div class="otp-sent-info" id="otp-sent-info"></div>
+          <div class="demo-sms-note" id="demo-sms-note" hidden></div>
+          <div class="field-row">
+            <div class="field">
+              <label for="otp-code">Enter 6-Digit OTP</label>
+              <input id="otp-code" name="otp" inputmode="numeric" maxlength="6" placeholder="6-digit OTP" required>
+            </div>
+            <div class="field align-end">
+              <button type="submit" class="btn btn-primary btn-block">Verify OTP &amp; Continue</button>
+            </div>
+          </div>
+          <button type="button" class="link-btn" id="resend-otp-btn">Resend OTP</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- STEP 3: PAYMENT & CONFIRMATION -->
+    <section id="step-payment" class="card" hidden>
+      <div class="card-head">
+        <div>
+          <h2>3. Complete Payment</h2>
+          <p class="muted">Confirm your 1-hour court slot by completing payment.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="pay-back-btn">Change Court</button>
+      </div>
+
+      <div class="payment-grid">
+        <div class="summary-box" id="payment-summary"></div>
+
+        <form id="payment-form" class="pay-box">
+          <label class="pay-label">Select Payment Mode</label>
+          <div class="pay-methods">
+            <label class="pay-option">
+              <input type="radio" name="payment_method" value="UPI" checked>
+              <span>
+                <strong>UPI / QR</strong>
+                <small>GPay, PhonePe, Paytm</small>
+              </span>
+            </label>
+            <label class="pay-option">
+              <input type="radio" name="payment_method" value="Card">
+              <span>
+                <strong>Debit / Credit Card</strong>
+                <small>Visa, Mastercard, RuPay</small>
+              </span>
+            </label>
+            <label class="pay-option">
+              <input type="radio" name="payment_method" value="NetBanking">
+              <span>
+                <strong>Net Banking</strong>
+                <small>All major banks</small>
+              </span>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="pay-confirm-btn">Pay ₹40 &amp; Confirm Slot</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- VERIFIED STUDENT BOOKINGS -->
+    <section id="bookings-section" class="card" hidden>
+      <div class="card-head">
+        <div>
+          <h2 id="bookings-title">My Court Bookings</h2>
+          <p class="muted" id="bookings-subtitle">Active and past 1-hour court reservations</p>
+        </div>
+        <div id="admin-search-bar" class="admin-search" hidden>
+          <input type="search" id="admin-search" placeholder="Search Reg. No (24B95A7200)">
+          <input type="date" id="admin-date-filter">
+        </div>
+      </div>
+      <div id="bookings-list" class="bookings-grid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>SRKR Engineering College • Department of Physical Education</span>
+    <span>Courts 1 &amp; 2 • 5:00 PM – 8:00 PM • 1 Hour / Student / Day</span>
+  </footer>
+
+  <!-- My Booking Lookup Modal (for returning students) -->
+  <div class="modal-backdrop" id="lookup-modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>View My Booking</h3>
+        <button type="button" class="icon-close" data-close="lookup-modal" aria-label="Close">&times;</button>
+      </div>
+      <p class="muted">Verify your Register Number with mobile OTP to view or cancel your slot.</p>
+      <form id="lookup-send-form" class="clean-form">
+        <div class="field">
+          <label for="lookup-id">Register Number</label>
+          <input id="lookup-id" placeholder="e.g. 24B95A7200" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Send OTP</button>
+      </form>
+      <form id="lookup-verify-form" class="clean-form" hidden style="margin-top:12px;">
+        <div class="demo-sms-note" id="lookup-sms-note" hidden></div>
+        <div class="field">
+          <label for="lookup-otp">Enter 6-Digit OTP</label>
+          <input id="lookup-otp" inputmode="numeric" maxlength="6" placeholder="6-digit OTP" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Verify &amp; View Bookings</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Sign-In Modal -->
+  <div class="modal-backdrop" id="admin-modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Admin Sign In</h3>
+        <button type="button" class="icon-close" data-close="admin-modal" aria-label="Close">&times;</button>
+      </div>
+      <form id="admin-login-form" class="clean-form">
+        <div class="field">
+          <label for="admin-id">Admin ID</label>
+          <input id="admin-id" name="id" placeholder="ADMIN01" required>
+        </div>
+        <div class="field">
+          <label for="admin-pw">Password</label>
+          <input id="admin-pw" name="password" type="password" placeholder="Password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Sign In as Admin</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmed Court Pass Modal -->
+  <div class="modal-backdrop" id="pass-modal" hidden>
+    <div class="modal-card pass-modal">
+      <div class="modal-head no-print">
+        <h3>Confirmed Court Pass</h3>
+        <button type="button" class="icon-close" data-close="pass-modal" aria-label="Close">&times;</button>
+      </div>
+      <div id="pass-ticket" class="pass-ticket"></div>
+      <div class="modal-actions no-print">
+        <button type="button" class="btn btn-ghost" data-close="pass-modal">Close</button>
+        <button type="button" class="btn btn-primary" id="print-pass-btn">Print Pass</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
