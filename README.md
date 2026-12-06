@@ -12,16 +12,7 @@ Dynamic White & Crimson UI: Subtle animated badminton court and shuttlecock canv
 Project Structure
 text
 badminton-booking/
-├── app.py              # Flask API, OTP verification, payment & booking logic
-├── schema.sql          # SQLite schema + Court 1 & Court 2 (5–8 PM slots)
-├── requirements.txt    # Python dependencies (Flask)
-├── templates/
-│   └── index.html      # 3-step booking interface & Court Pass modal
-├── static/
-│   ├── style.css       # SRKR white & crimson theme
-│   └── app.js          # Stepper flow, OTP/payment handlers & shuttle canvas
-└── tests/
-    └── test_booking.py # Unit tests for courts, OTP, payment & 1-slot/day rule
+
 Quick Start
 bash
 python -m venv .venv
